@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>9sig 실행기 · 레버리지 시그널 전략</title>
+<style>
+:root{
+  --bg:#0d1117; --bg2:#131a24; --card:#161e2b; --line:#263044; --txt:#e8edf5; --sub:#93a0b4;
+  --acc:#f5b942; --acc2:#ff8a5c; --up:#ff5d5d; --dn:#4d7cff; --ok:#3ddc84; --warn:#ffb020;
+  --radius:14px;
+}
+[data-theme="light"]{
+  --bg:#f4f6fa; --bg2:#eef1f6; --card:#ffffff; --line:#dde3ee; --txt:#1b2333; --sub:#5b6b84;
+  --acc:#b97e0e; --acc2:#d95f2b;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+body{margin:0; background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; font-size:15px; line-height:1.55;}
+.wrap{max-width:720px; margin:0 auto; padding:0 14px 40px;}
+header.top{position:sticky; top:0; z-index:20; background:linear-gradient(180deg,var(--bg) 82%,transparent); padding:14px 14px 10px;}
+.hd-row{display:flex; align-items:center; gap:10px; max-width:720px; margin:0 auto;}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#1a1206;}
+.hd-title{font-size:18px;font-weight:800;letter-spacing:-.3px;}
+.hd-sub{font-size:11.5px;color:var(--sub);}
+.ver{font-size:10.5px;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:2px 9px;cursor:pointer;background:var(--card);}
+.spacer{flex:1;}
+.tbtn{border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;}
+.tabs{display:flex;gap:6px;max-width:720px;margin:2px auto 0;overflow-x:auto;padding:2px 14px 8px;}
+.tab{flex:1;min-width:0;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:11px;padding:9px 4px;font-size:13px;font-weight:700;cursor:pointer;text-align:center;}
+.tab.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1206;border-color:transparent;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0;}
+.card h3{margin:0 0 4px;font-size:15px;letter-spacing:-.2px;}
+.card .desc{font-size:12.5px;color:var(--sub);margin:0 0 12px;}
+.seg{display:flex;gap:6px;margin:8px 0 4px;}
+.seg button{flex:1;border:1px solid var(--line);background:var(--bg2);color:var(--sub);border-radius:10px;padding:10px 4px;font-size:13px;font-weight:700;cursor:pointer;line-height:1.35;}
+.seg button small{display:block;font-size:10.5px;font-weight:400;opacity:.8;}
+.seg button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1206;border-color:transparent;}
+.seg.wrap6{flex-wrap:wrap;}
+.seg.wrap6 button{flex:1 1 30%;}
+.frow{display:flex;gap:8px;margin:8px 0;align-items:center;}
+.frow label{flex:0 0 44%;font-size:13px;color:var(--sub);}
+.frow input,.frow select,.frow textarea{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px 10px;font-size:14px;}
+.frow textarea{width:100%;min-height:96px;font-family:ui-monospace,monospace;font-size:12.5px;resize:vertical;}
+.frow .unit{font-size:12px;color:var(--sub);flex:0 0 auto;}
+.btn{display:block;width:100%;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1206;margin:10px 0 4px;}
+.btn.ghost{background:var(--bg2);color:var(--txt);border:1px solid var(--line);}
+.btn.sm{padding:9px;font-size:13px;}
+.result{border-radius:var(--radius);padding:16px;margin:12px 0;border:1px solid var(--line);display:none;}
+.result.show{display:block;}
+.result.sell{background:linear-gradient(135deg,rgba(255,93,93,.16),rgba(255,93,93,.04));border-color:#ff5d5d66;}
+.result.buy{background:linear-gradient(135deg,rgba(77,124,255,.16),rgba(77,124,255,.04));border-color:#4d7cff66;}
+.result.hold{background:var(--bg2);}
+.result.spike{background:linear-gradient(135deg,rgba(245,185,66,.22),rgba(255,138,92,.08));border-color:#f5b94288;}
+.r-kind{font-size:13px;font-weight:800;letter-spacing:.5px;}
+.r-amt{font-size:30px;font-weight:800;letter-spacing:-.5px;margin:4px 0;}
+.r-sub{font-size:13px;color:var(--sub);}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:3px 10px;margin:3px 4px 3px 0;}
+.badge.warn{background:rgba(255,176,32,.16);color:var(--warn);border:1px solid #ffb02055;}
+.badge.info{background:rgba(77,124,255,.14);color:#8fa8ff;border:1px solid #4d7cff55;}
+.badge.ok{background:rgba(61,220,132,.14);color:var(--ok);border:1px solid #3ddc8455;}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line);}
+.kv:last-child{border-bottom:none;}
+.kv b{font-variant-numeric:tabular-nums;}
+table.tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;}
+table.tbl th,table.tbl td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+table.tbl th{color:var(--sub);font-weight:600;font-size:11px;}
+table.tbl td:first-child,table.tbl th:first-child{text-align:left;}
+.tblwrap{overflow-x:auto;}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+.kpi{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;}
+.kpi .k{font-size:11px;color:var(--sub);}
+.kpi .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px;}
+.kpi .v small{font-size:11px;font-weight:400;color:var(--sub);}
+canvas.chart{width:100%;height:230px;display:block;background:var(--bg2);border:1px solid var(--line);border-radius:11px;}
+.logitem{border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin:8px 0;font-size:13px;background:var(--bg2);}
+.logitem .lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.logitem .del{background:none;border:none;color:var(--sub);font-size:14px;cursor:pointer;}
+.check{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:8px 0;cursor:pointer;}
+.check input{width:17px;height:17px;accent-color:var(--acc);}
+.guide h4{margin:16px 0 6px;font-size:14px;color:var(--acc);}
+.guide p,.guide li{font-size:13.5px;color:var(--txt);}
+.guide ul{padding-left:18px;margin:6px 0;}
+.guide .note{font-size:12px;color:var(--sub);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;}
+footer.rel{margin:26px 0 10px;border-top:1px solid var(--line);padding-top:14px;}
+footer.rel h4{font-size:13px;margin:0 0 8px;color:var(--sub);}
+footer.rel details{font-size:12px;color:var(--sub);margin:5px 0;}
+footer.rel summary{cursor:pointer;font-weight:700;color:var(--txt);}
+footer.rel ul{margin:6px 0;padding-left:18px;}
+.src{font-size:12px;color:var(--sub);}
+.src a{color:var(--acc);}
+.hidden{display:none!important;}
+.status{font-size:12.5px;color:var(--sub);margin:8px 0;min-height:18px;}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hd-row">
+    <div class="logo">9σ</div>
+    <div>
+      <div class="hd-title">9sig 실행기</div>
+      <div class="hd-sub">🐯 배방산호랭이 · 레버리지 시그널 전략</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="ver" id="verPill" title="릴리즈 노트 보기">v1.1.0</span>
+    <button class="tbtn" id="themeBtn">☀️</button>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-tab="exec">🎯 분기 실행</button>
+    <button class="tab" data-tab="sim">📊 백테스트</button>
+    <button class="tab" data-tab="log">📝 실행 로그</button>
+    <button class="tab" data-tab="guide">📖 전략 가이드</button>
+  </nav>
+</header>
+
+<div class="wrap">
+
+<!-- ═══════════ 탭1: 분기 실행 ═══════════ -->
+<section id="tab-exec">
+  <div class="card">
+    <h3>시그널 등급</h3>
+    <p class="desc">분기 목표 성장률이에요. ETF는 아래에서 따로 고릅니다.</p>
+    <div class="seg" id="tierSegExec">
+      <button data-tier="3sig">3sig<small>분기 +3%</small></button>
+      <button data-tier="6sig">6sig<small>분기 +6%</small></button>
+      <button data-tier="9sig" class="on">9sig<small>분기 +9%</small></button>
+    </div>
+    <h3 style="margin-top:14px">레버리지 ETF</h3>
+    <p class="desc">신호 계산·현재가 조회에 쓸 ETF를 고르세요.</p>
+    <div class="seg wrap6" id="etfSegExec">
+      <button data-etf="QQQ">QQQ<small>나스닥 1배</small></button>
+      <button data-etf="QLD">QLD<small>나스닥 2배</small></button>
+      <button data-etf="TQQQ" class="on">TQQQ<small>나스닥 3배</small></button>
+      <button data-etf="SOXL">SOXL<small>반도체 3배</small></button>
+      <button data-etf="TECL">TECL<small>테크 3배</small></button>
+      <button data-etf="UPRO">UPRO<small>S&P500 3배</small></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>이번 분기 판정</h3>
+    <p class="desc">목표 = 직전 분기 레버리지 잔고 × (1 + 목표율). 분기말 평가금이 목표보다 많으면 초과분 매도, 적으면 부족분 매수.</p>
+    <div class="frow"><label>직전 분기 말 레버리지 잔고</label><input id="ePrev" type="number" inputmode="decimal" placeholder="예: 600"><span class="unit">만원</span></div>
+    <div class="frow"><label>이번 분기 말 레버리지 평가금</label><input id="eCur" type="number" inputmode="decimal" placeholder="예: 720"><span class="unit">만원</span></div>
+    <div class="frow"><label>보유 주수 (선택)</label><input id="eShares" type="number" inputmode="decimal" placeholder="예: 120"><span class="unit">주</span></div>
+    <div class="frow">
+      <button class="btn sm ghost" id="btnPrice" style="margin:0">📡 TQQQ 현재가로 평가금 자동입력</button>
+    </div>
+    <div class="status" id="priceStat"></div>
+    <button class="btn" id="btnCalc">🎯 이번 분기 액션 계산</button>
+    <div class="result" id="execResult"></div>
+  </div>
+
+  <div class="card">
+    <h3>보조 규칙 체크</h3>
+    <p class="desc">분기말 종가 기준으로 두 보조 규칙 발동 여부를 확인해요.</p>
+    <div class="frow"><label>직전 분기 말 종가</label><input id="eP0" type="number" inputmode="decimal" placeholder="예: 85.20"><span class="unit">$</span></div>
+    <div class="frow"><label>이번 분기 말 종가</label><input id="eP1" type="number" inputmode="decimal" placeholder="예: 92.10"><span class="unit">$</span></div>
+    <div class="frow"><label>직전 8분기 종가 중 최고가</label><input id="eHigh" type="number" inputmode="decimal" placeholder="30 Down 판정용"><span class="unit">$</span></div>
+    <div class="frow"><label>전체 포트 평가금 (Spike 시)</label><input id="eTotal" type="number" inputmode="decimal" placeholder="레버리지+SGOV 합계"><span class="unit">만원</span></div>
+    <div class="status" id="auxStat"></div>
+  </div>
+</section>
+
+<!-- ═══════════ 탭2: 백테스트 ═══════════ -->
+<section id="tab-sim" class="hidden">
+  <div class="card">
+    <h3>시그널 등급</h3>
+    <div class="seg" id="tierSegSim">
+      <button data-tier="3sig">3sig<small>분기 +3%</small></button>
+      <button data-tier="6sig">6sig<small>분기 +6%</small></button>
+      <button data-tier="9sig" class="on">9sig<small>분기 +9%</small></button>
+    </div>
+    <h3 style="margin-top:14px">레버리지 ETF</h3>
+    <p class="desc">백테스트할 ETF를 고르세요. 실시간 데이터는 ETF별로 가져와요.</p>
+    <div class="seg wrap6" id="etfSegSim">
+      <button data-etf="QQQ">QQQ<small>나스닥 1배</small></button>
+      <button data-etf="QLD">QLD<small>나스닥 2배</small></button>
+      <button data-etf="TQQQ" class="on">TQQQ<small>나스닥 3배</small></button>
+      <button data-etf="SOXL">SOXL<small>반도체 3배</small></button>
+      <button data-etf="TECL">TECL<small>테크 3배</small></button>
+      <button data-etf="UPRO">UPRO<small>S&P500 3배</small></button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>분기 수익률 데이터</h3>
+    <p class="desc">시뮬레이션에 쓸 분기별 레버리지 ETF 수익률을 정해요.</p>
+    <div class="seg" id="srcSeg">
+      <button data-src="sample" class="on">📖 예시 4분기</button>
+      <button data-src="live">📡 실시간 TQQQ</button>
+      <button data-src="custom">✏️ 직접 입력</button>
+    </div>
+    <div id="customBox" class="hidden">
+      <div class="frow"><textarea id="customData" placeholder="한 줄에 하나씩: 분기, 수익률%&#10;예)&#10;2024Q1, 12.5&#10;2024Q2, -8.3&#10;또는 수익률만: 12.5, -8.3"></textarea></div>
+    </div>
+    <div id="periodBox" class="hidden" style="margin:8px 0">
+      <div style="font-size:13px;color:var(--sub);margin-bottom:6px">백테스트 기간 <span style="font-size:11px">(비우면 전체 · 형식: 2020Q1)</span></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="sFrom" placeholder="시작 분기 (예: 2020Q1)" style="flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px 10px;font-size:14px;">
+        <span style="color:var(--sub)">~</span>
+        <input id="sTo" placeholder="종료 분기 (예: 2024Q4)" style="flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px 10px;font-size:14px;">
+      </div>
+      <p class="desc" style="margin:6px 0 0">30 Down 판정용으로 시작 전 8분기 데이터를 자동 포함해요. 수익률·낙폭은 설정한 기간 기준으로 계산됩니다.</p>
+    </div>
+    <div class="status" id="simStat"></div>
+    <div class="frow"><label>초기 자금</label><input id="sInit" type="number" value="1000"><span class="unit">만원</span></div>
+    <div class="frow"><label>시작 비중 (레버리지)</label><input id="sLevPct" type="number" step="5" min="10" max="90" value="60"><span class="unit">%</span></div>
+    <div class="frow"><label>채권(SGOV) 분기 수익률</label><input id="sBond" type="number" step="0.1" value="1.0"><span class="unit">%</span></div>
+    <label class="check"><input type="checkbox" id="sDown30" checked> 30 Down Rule 적용</label>
+    <label class="check"><input type="checkbox" id="sSpike" checked> Spike Reset Rule 적용</label>
+    <button class="btn" id="btnSim">▶ 시뮬레이션 실행</button>
+    <p class="desc" style="margin:6px 0 0">💡 파라미터(등급·비중·수익률·규칙)를 바꾸면 결과가 자동으로 다시 계산돼요. 데이터는 다시 가져오지 않아요.</p>
+  </div>
+  <div class="card hidden" id="simOut">
+    <h3>시뮬레이션 결과</h3>
+    <p class="desc" id="simMeta"></p>
+    <div class="kpis" id="simKpis"></div>
+    <canvas class="chart" id="simChart"></canvas>
+    <div style="font-size:12px;color:var(--sub);margin:6px 0;">
+      <label class="check" style="display:inline-flex;margin:0"><input type="checkbox" id="logScale"> 로그 스케일</label>
+    </div>
+    <div class="tblwrap"><table class="tbl" id="simTable"></table></div>
+  </div>
+</section>
+
+<!-- ═══════════ 탭3: 실행 로그 ═══════════ -->
+<section id="tab-log" class="hidden">
+  <div class="card">
+    <h3>분기 실행 기록</h3>
+    <p class="desc">실제로 실행한 분기 리밸런싱을 기록해요. 이 브라우저에만 저장됩니다.</p>
+    <div class="frow"><label>분기</label><input id="lQ" placeholder="예: 2026Q3"></div>
+    <div class="frow"><label>등급</label><select id="lTier"><option>9sig</option><option>6sig</option><option>3sig</option></select></div>
+    <div class="frow"><label>직전 잔고</label><input id="lPrev" type="number" inputmode="decimal"><span class="unit">만원</span></div>
+    <div class="frow"><label>분기말 평가금</label><input id="lCur" type="number" inputmode="decimal"><span class="unit">만원</span></div>
+    <div class="frow"><label>목표</label><input id="lTarget" type="number" inputmode="decimal"><span class="unit">만원</span></div>
+    <div class="frow"><label>액션</label><select id="lAction"><option>매도→SGOV</option><option>매수←SGOV</option><option>매매 없음</option><option>매도 스킵(30 Down)</option><option>Spike 리셋 60/40</option></select></div>
+    <div class="frow"><label>금액</label><input id="lAmt" type="number" inputmode="decimal"><span class="unit">만원</span></div>
+    <div class="frow"><label>메모</label><input id="lMemo" placeholder="예: 분기말 종가 $92.1"></div>
+    <button class="btn" id="btnAddLog">➕ 기록 추가</button>
+  </div>
+  <div class="card">
+    <h3>기록 목록</h3>
+    <div id="logList"><p class="desc">아직 기록이 없어요.</p></div>
+    <button class="btn sm ghost" id="btnClearLog">🗑 전체 삭제</button>
+  </div>
+</section>
+
+<!-- ═══════════ 탭4: 전략 가이드 ═══════════ -->
+<section id="tab-guide" class="hidden">
+  <div class="card guide">
+    <h3>9sig 전략 한눈에 보기</h3>
+    <p class="desc">Jason Kelly의 시그널 투자법을 분기 리밸런싱 규칙으로 정리한 것입니다.</p>
+    <h4>💡 핵심 아이디어</h4>
+    <p>"오르면 팔고, 내리면 산다" — 분기에 한 번만 실행하는 기계적 규칙입니다.</p>
+    <h4>🎚 시그널 등급 & ETF</h4>
+    <p>원전 기준 등급별 매칭은 3sig=QQQ(1배) +3%, 6sig=QLD(2배) +6%, 9sig=TQQQ(3배) +9%입니다. 이 앱에서는 등급(분기 목표율)과 ETF를 따로 고를 수 있어요.</p>
+    <ul>
+      <li>ETF 6종: QQQ(나스닥 1배) · QLD(나스닥 2배) · TQQQ(나스닥 3배) · SOXL(반도체 3배) · TECL(테크 3배) · UPRO(S&P500 3배) — 무한매수법 실행기와 동일 구성</li>
+    </ul>
+    <h4>⚙️ 분기 규칙</h4>
+    <ul>
+      <li>시작 비중: 레버리지 60% / SGOV(단기채) 40% (백테스트 탭에서 조절 가능)</li>
+      <li>매 분기말: <b>목표 = 직전 분기 레버리지 잔고 × (1 + 목표율)</b></li>
+      <li>평가금이 목표 초과 → 초과분 매도 → SGOV로 이동</li>
+      <li>평가금이 목표 미달 → SGOV 매도 → 부족분만큼 레버리지 매수</li>
+    </ul>
+    <h4>🛡 보조 규칙 1 — 30 Down Rule</h4>
+    <p>분기말 종가가 <b>직전 2년(8분기) 종가 고점 대비 30% 이상 하락</b>하면 발동 (분기 중 하락은 무시, 분기말 종가 기준). 발동 시 <b>이번 분기 매도 신호를 1회 건너뛰고</b>(매수 신호는 그대로 실행), <b>다음 분기에 전체를 60/40으로 리밸런싱</b>합니다.</p>
+    <h4>🚀 보조 규칙 2 — Spike Reset Rule</h4>
+    <p>분기 상승률이 <b>100% 이상</b>이면 포트폴리오 전체를 <b>60/40으로 리셋</b>합니다.</p>
+    <h4>📊 원문 참고 수치</h4>
+    <div class="note">
+      9sig 백테스트(2021.11.19–2022.12.28): CAGR +41.7% / 낙폭 −59.4% ·
+      같은 구간 TQQQ 바이앤홀드: CAGR +41.6% / 낙폭 −81.6% ·
+      닷컴버블 포함 시 최대낙폭 −97.8% ·
+      별도 코드 테스트: XIRR 38.22% / 최대낙폭 약 70% ·
+      PortfoliosLab: 5년 수익률 약 180%, 2022년 −57.04%, 베타 2.24, 상승 캡처 약 2.9배 / 하락 캡처 약 1.8배
+    </div>
+    <h4>⚠️ 리스크</h4>
+    <ul>
+      <li>마법의 전략이 아니라 <b>레버리지로 더 큰 위험과 수익</b>을 노리는 방식입니다.</li>
+      <li>포트폴리오 100%를 이 전략으로 운용하면 닷컴버블급 폭락 시 계좌가 거의 0원에 가까워질 수 있습니다. <b>전략 분산이 필수</b>입니다.</li>
+      <li>원문 저자는 책·유료 레터를 판매하므로 성과 수치는 걸러서 봐야 합니다.</li>
+    </ul>
+    <p class="src">원문: <a href="https://m.blog.naver.com/hyunsoo-is-cute/224313941358" target="_blank" rel="noopener">TQQQ 투자법 소개 : 9sig — 현수는 귀여워 (2026.6.12)</a></p>
+  </div>
+</section>
+
+<footer class="rel" id="relNotes">
+  <h4>📋 릴리즈 노트</h4>
+  <details>
+    <summary>v1.1.0 — 2026-10-18</summary>
+    <ul>
+      <li>등급(분기 목표율)과 ETF 선택 분리 — ETF 6종(QQQ·QLD·TQQQ·SOXL·TECL·UPRO, 무한매수법 실행기와 동일)으로 확대</li>
+      <li>🎯 분기 실행: 선택한 ETF의 현재가로 평가금 자동입력</li>
+      <li>📊 백테스트: 실시간 분기 데이터를 ETF별로 조회·캐시, ETF 바꾸면 자동 재계산</li>
+    </ul>
+  </details>
+  <details>
+    <summary>v1.0.2 — 2026-10-07</summary>
+    <ul>
+      <li>백테스트 기간 직접 설정 (예: 2020Q1 ~ 2024Q4, 실시간 TQQQ 데이터). 30 Down 판정용으로 시작 전 8분기 자동 포함, 수익률·낙폭은 설정 기간 기준 계산</li>
+    </ul>
+  </details>
+  <details>
+    <summary>v1.0.1 — 2026-10-07</summary>
+    <ul>
+      <li>헤더에 블로그명(🐯 배방산호랭이) 표시</li>
+    </ul>
+  </details>
+  <details open>
+    <summary>v1.0.0 — 2026-10-07</summary>
+    <ul>
+      <li>최초 릴리즈. 네이버 블로그 'TQQQ 투자법 소개 : 9sig' 내용을 실행 가능한 앱으로 구현</li>
+      <li>🎯 분기 실행: 목표액 계산·매도/매수/홀드 판정, TQQQ 현재가 자동입력(프록시 레이싱)</li>
+      <li>보조 규칙 체크: Spike Reset(분기 +100% 이상)·30 Down(2년 고점 대비 −30%) 발동 판정</li>
+      <li>📊 백테스트: 예시 4분기·실시간 TQQQ 분기 데이터·직접 입력 지원, 9sig vs 바이앤홀드 비교, CAGR·MDD·차트</li>
+      <li>파라미터(등급·시작 비중·채권 수익률·보조 규칙)를 바꾸면 데이터 재조회 없이 결과가 즉시 다시 계산됨</li>
+      <li>📝 실행 로그: 분기별 실제 실행 기록 저장(localStorage)</li>
+      <li>📖 전략 가이드: 규칙 요약·원문 참고 수치·리스크 경고 수록</li>
+    </ul>
+  </details>
+</footer>
+</div>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════
+   9sig ENGINE — DOM 없음 (node 테스트 가능)
+   ═══════════════════════════════════════════ */
+const TIERS = {
+  '3sig': { sig:3, g:0.03, label:'3sig · 분기 +3%' },
+  '6sig': { sig:6, g:0.06, label:'6sig · 분기 +6%' },
+  '9sig': { sig:9, g:0.09, label:'9sig · 분기 +9%' },
+};
+/* 무한매수법 실행기와 동일한 ETF 구성 */
+const ETFS = [
+  { sym:'QQQ',  name:'나스닥100 1배' },
+  { sym:'QLD',  name:'나스닥100 2배' },
+  { sym:'TQQQ', name:'나스닥100 3배' },
+  { sym:'SOXL', name:'반도체 3배' },
+  { sym:'TECL', name:'테크 3배' },
+  { sym:'UPRO', name:'S&P500 3배' },
+];
+const BOND_ETF = 'SGOV';
+const HOLD_EPS = 0.002; // 목표 대비 0.2% 이내면 홀드
+
+function r2(x){ return Math.round(x*100)/100; }
+
+// 단일 분기 액션 판정 (순수 함수)
+// o: { g, prevLevBal, curLevBal, qReturn|null, down30, totalPortfolio|null }
+function resolveQuarterAction(o){
+  const target = o.prevLevBal * (1 + o.g);
+  if(o.qReturn != null && o.qReturn >= 1){
+    const total = (o.totalPortfolio != null && o.totalPortfolio > 0) ? o.totalPortfolio : o.curLevBal;
+    return { kind:'spike-reset', target:r2(target), levAfter:r2(total*0.6), bondAfter:r2(total*0.4),
+             total:r2(total), qReturn:o.qReturn };
+  }
+  const diff = o.curLevBal - target;
+  if(Math.abs(diff) <= Math.abs(target) * HOLD_EPS) return { kind:'hold', target:r2(target), diff:0 };
+  if(diff > 0){
+    if(o.down30) return { kind:'skip-sell', target:r2(target), amount:r2(diff) };
+    return { kind:'sell', target:r2(target), amount:r2(diff) };
+  }
+  return { kind:'buy', target:r2(target), amount:r2(-diff) };
+}
+
+function checkDown30(curClose, high8){
+  if(!(high8 > 0) || !(curClose > 0)) return null; // 입력 부족
+  return (curClose / high8 - 1) <= -0.30;
+}
+
+// 분기 시뮬레이션 (순수 함수)
+// quarters: [{ q:'2024Q1', ret:0.12 }] (수익률은 소수)
+// opts: { tierKey, initCapital, bondQ(소수), useDown30, useSpike, startLev(0~1, 기본 0.6) }
+function simulate9sig(quarters, opts){
+  const t = TIERS[opts.tierKey] || TIERS['9sig'];
+  const bondQ = opts.bondQ || 0;
+  const startLev = (opts.startLev > 0 && opts.startLev < 1) ? opts.startLev : 0.6;
+  let lev = opts.initCapital * startLev, bond = opts.initCapital * (1 - startLev);
+  let bh = opts.initCapital;                       // 바이앤홀드 (레버리지 100%)
+  let peak = opts.initCapital, mdd = 0;
+  let prevBase = lev;
+  let closes = [];                                  // 종가 인덱스 (합성)
+  let px = 100;
+  let pendingRebalance = false;
+  let trades = 0, nSell = 0, nBuy = 0, nSkip = 0, nSpike = 0;
+  const rows = [];
+  quarters.forEach((Q, i) => {
+    let rebalanced = false;
+    if(pendingRebalance){
+      const tot = lev + bond; lev = tot*startLev; bond = tot*(1-startLev);
+      pendingRebalance = false; rebalanced = true;
+      prevBase = lev; // 리밸런싱 후 잔고를 새 분기 기준으로
+    }
+    lev *= (1 + Q.ret); bond *= (1 + bondQ); bh *= (1 + Q.ret);
+    const total = lev + bond;
+    peak = Math.max(peak, total);
+    const dd = total/peak - 1; if(dd < mdd) mdd = dd;
+    px *= (1 + Q.ret);
+    const target = prevBase * (1 + t.g);
+    let down30 = false, spike = false, kind = 'hold', amount = 0, note = '';
+    const qReturn = Q.ret;
+    if(opts.useSpike && qReturn >= 1){
+      spike = true; nSpike++;
+      lev = total*startLev; bond = total*(1-startLev); kind = 'spike-reset'; trades++;
+      note = '분기 +' + (qReturn*100).toFixed(0) + '% → ' + Math.round(startLev*100) + '/' + Math.round((1-startLev)*100) + ' 리셋';
+    } else {
+      if(opts.useDown30 && closes.length > 0){
+        const high8 = Math.max.apply(null, closes.slice(-8));
+        down30 = (px / high8 - 1) <= -0.30;
+      }
+      if(down30) pendingRebalance = true; // 발동 시 다음 분기 60/40 리밸런싱
+      const res = resolveQuarterAction({ g:t.g, prevLevBal:prevBase, curLevBal:lev,
+                                         qReturn:null, down30, totalPortfolio:null });
+      kind = res.kind;
+      if(kind === 'sell'){ bond += res.amount; lev = res.target; amount = res.amount; nSell++; trades++; note = '초과분 매도→SGOV'; }
+      else if(kind === 'buy'){
+        amount = res.amount;
+        if(bond >= amount){ bond -= amount; lev = res.target; note = 'SGOV 매도→매수'; }
+        else { lev += bond; amount = bond; bond = 0; note = 'SGOV 부족·전액 투입'; }
+        nBuy++; trades++;
+      }
+      else if(kind === 'skip-sell'){ amount = res.amount; nSkip++; note = '30 Down 발동·매도 스킵'; }
+      else { note = '목표 달성·매매 없음'; }
+    }
+    closes.push(px);
+    rows.push({ q:Q.q, ret:qReturn, close:r2(px), lev:r2(lev), bond:r2(bond), total:r2(total),
+                bh:r2(bh), target:r2(target), kind, amount:r2(amount), down30, spike,
+                rebalanced, note, dd:r2(dd*100) });
+    prevBase = lev;
+  });
+  const n = quarters.length;
+  const years = n / 4;
+  const cagr = years > 0 ? Math.pow(rows[n-1].total / opts.initCapital, 1/years) - 1 : 0;
+  const bhCagr = years > 0 ? Math.pow(bh / opts.initCapital, 1/years) - 1 : 0;
+  return { rows, final:r2(rows[n-1].total), bhFinal:r2(bh),
+           totalRet: rows[n-1].total/opts.initCapital - 1, bhRet: bh/opts.initCapital - 1,
+           cagr, bhCagr, mdd, trades, nSell, nBuy, nSkip, nSpike,
+           tier:t, quarters:n, years };
+}
+
+// 직접 입력 파서: "2024Q1, 12.5" 또는 "12.5" 한 줄씩
+function parseCustomQuarters(text){
+  const out = [];
+  text.split('\n').forEach((line, i) => {
+    line = line.trim(); if(!line) return;
+    const parts = line.split(/[,，\t]/).map(s => s.trim()).filter(Boolean);
+    let q, v;
+    if(parts.length >= 2){ q = parts[0]; v = parseFloat(parts[1].replace('%','')); }
+    else { q = 'Q' + (i+1); v = parseFloat(parts[0].replace('%','')); }
+    if(!isNaN(v)) out.push({ q, ret: v/100 });
+  });
+  return out;
+}
+
+// 분기 키 정규화: "2020q1" → "2020Q1" (무효면 '')
+function normQ(s){ s=(s||'').trim().toUpperCase().replace(/\s+/g,''); return /^\d{4}Q[1-4]$/.test(s)?s:''; }
+
+/* 기간 필터: 시작 전 8분기를 30 Down 판정용 웜업으로 자동 포함 */
+function applyPeriod(quarters, fromRaw, toRaw){
+  const from=normQ(fromRaw), to=normQ(toRaw);
+  if(!from && !to) return { simQuarters:quarters, offset:0, label:'전체 기간' };
+  let s=0, e=quarters.length;
+  if(from){ const i=quarters.findIndex(q=>q.q>=from); s=(i<0?quarters.length:i); }
+  if(to){ const i=quarters.findIndex(q=>q.q>to); e=(i<0?quarters.length:i); }
+  if(s>=e) return { simQuarters:[], offset:0, label:'', empty:true };
+  const warm=Math.max(0,s-8);
+  return { simQuarters:quarters.slice(warm,e), offset:s-warm, label:(from||'처음')+' ~ '+(to||'끝') };
+}
+
+/* ═══════════════════════════════════════════
+   DATA ENGINE — 프록시 레이싱 (market-briefing 패턴)
+   ═══════════════════════════════════════════ */
+const PROXY_POOL = [
+  { name:'allorigins-raw', fn:u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
+  { name:'allorigins-get', fn:u => 'https://api.allorigins.win/get?url=' + encodeURIComponent(u) },
+  { name:'codetabs',       fn:u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) },
+  { name:'cors.lol',       fn:u => 'https://api.cors.lol/?url=' + encodeURIComponent(u) },
+];
+let bestProxy = null;
+function _unwrap(t){ if(!t) return null; t=t.trim(); if(t.charAt(0)==='{'){ try{ const j=JSON.parse(t); if(j&&typeof j.contents==='string') return j.contents; }catch(e){} } return t; }
+function _valid(t){ if(!t||t.length<20) return false; const h=t.trim().slice(0,300); if(/error code:|API key is required|Rate limit exceeded/i.test(h)) return false; const l=h.toLowerCase(); if(l.startsWith('<!doctype html')||l.startsWith('<html')) return false; return true; }
+async function _tryProxy(p,url,ms){
+  try{ const c=new AbortController(); const tid=setTimeout(()=>c.abort(),ms); let r;
+    try{ r=await fetch(p.fn(url),{signal:c.signal,cache:'no-store'}); } finally{ clearTimeout(tid); }
+    if(!r.ok) return null; const txt=_unwrap(await r.text()); return _valid(txt)?txt:null;
+  }catch(e){ return null; }
+}
+function getUserProxy(){ try{ return localStorage.getItem('muse_proxy_url')||''; }catch(e){ return ''; } }
+function jsonpFetch(base,targetUrl,ms){
+  return new Promise(res=>{
+    const cb='gcb'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
+    const tmo=ms||15000;
+    const done=v=>{ clearTimeout(timer); try{delete window[cb];}catch(e){window[cb]=undefined;}
+      const s=document.getElementById(cb); if(s&&s.parentNode) s.parentNode.removeChild(s); res(v); };
+    const timer=setTimeout(()=>done(null),tmo);
+    window[cb]=d=>done(d&&d.ok?d.body:null);
+    const sc=document.createElement('script'); sc.id=cb;
+    sc.onerror=()=>done(null);
+    sc.src=base+(base.indexOf('?')>=0?'&':'?')+'url='+encodeURIComponent(targetUrl)+'&callback='+cb;
+    document.head.appendChild(sc);
+  });
+}
+async function proxyFetchJSON(url,timeoutMs){
+  const tmo=timeoutMs||10000;
+  const up=getUserProxy();
+  if(up){ try{ const t=await jsonpFetch(up,url,15000); if(_valid(t)) return JSON.parse(t); }catch(e){} }
+  if(bestProxy){ const t=await _tryProxy(bestProxy,url,5000); if(t){ try{return JSON.parse(t);}catch(e){} } bestProxy=null; }
+  const winner=await new Promise(resolve=>{
+    let done=false; const fin=v=>{if(!done){done=true;clearTimeout(timer);resolve(v);}};
+    const timer=setTimeout(()=>fin(null),tmo);
+    PROXY_POOL.forEach(p=>{ _tryProxy(p,url,tmo).then(t=>{ if(t&&!done) fin({p,t}); }); });
+  });
+  if(winner){ bestProxy=winner.p; try{ return JSON.parse(winner.t); }catch(e){ return null; } }
+  return null;
+}
+async function yahooClose(sym){
+  try{
+    const j=await proxyFetchJSON('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?interval=1d&range=5d',12000);
+    const r=j&&j.chart&&j.chart.result&&j.chart.result[0];
+    const q=r&&r.indicators&&r.indicators.quote&&r.indicators.quote[0];
+    const cl=q&&(q.adjclose||q.close);
+    if(cl){ for(let i=cl.length-1;i>=0;i--){ if(cl[i]>0) return r2(cl[i]); } }
+  }catch(e){}
+  return null;
+}
+// TQQQ 월봉 → 분기 종가/수익률
+async function yahooQuarterly(sym){
+  const j=await proxyFetchJSON('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?interval=1mo&range=max',15000);
+  const r=j&&j.chart&&j.chart.result&&j.chart.result[0]; if(!r) throw new Error('no data');
+  const ts=r.timestamp||[]; const q=r.indicators.quote[0]; const cl=q.adjclose||q.close;
+  const byQ={};
+  ts.forEach((t,i)=>{ const c=cl[i]; if(!(c>0)) return; const d=new Date(t*1000);
+    const key=d.getFullYear()+'Q'+(Math.floor(d.getMonth()/3)+1);
+    byQ[key]={ q:key, close:c, t }; // 같은 분기면 마지막(최신) 월봉이 남음
+  });
+  const keys=Object.keys(byQ).sort();
+  const out=[];
+  for(let i=1;i<keys.length;i++){
+    const prev=byQ[keys[i-1]], cur=byQ[keys[i]];
+    out.push({ q:cur.q, ret: cur.close/prev.close - 1, close: r2(cur.close) });
+  }
+  return out;
+}
+
+/* ═══════════════════════════════════════════
+   UI — 브라우저에서만 실행
+   ═══════════════════════════════════════════ */
+if(typeof document !== 'undefined'){
+const $ = id => document.getElementById(id);
+const fmtM = x => (x==null||isNaN(x)) ? '–' : Number(x).toLocaleString('ko-KR',{maximumFractionDigits:1}) + '만원';
+const fmtP = x => (x==null||isNaN(x)) ? '–' : (x>=0?'+':'') + (x*100).toFixed(1) + '%';
+const KIND_TXT = { 'sell':'🔴 매도 → SGOV', 'buy':'🟢 매수 ← SGOV', 'hold':'⚪ 매매 없음',
+                   'skip-sell':'⏭ 매도 스킵 (30 Down)', 'spike-reset':'🚀 Spike 리셋 60/40' };
+
+/* 테마 */
+function setTheme(t){ document.documentElement.dataset.theme=t; $('themeBtn').textContent = t==='dark'?'☀️':'🌙';
+  try{localStorage.setItem('sig9_theme',t);}catch(e){} }
+setTheme((()=>{try{return localStorage.getItem('sig9_theme')||'dark';}catch(e){return 'dark';}})());
+$('themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+
+/* 탭 */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  ['exec','sim','log','guide'].forEach(t=>$('tab-'+t).classList.toggle('hidden', b.dataset.tab!==t));
+});
+$('verPill').onclick = () => $('relNotes').scrollIntoView({behavior:'smooth'});
+
+/* 등급·ETF 선택 */
+let tierExec='9sig', tierSim='9sig', etfExec='TQQQ', etfSim='TQQQ';
+function segInit(id, key, set){
+  $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    $(id).querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); set(b.dataset[key]);
+  });
+}
+segInit('tierSegExec','tier', v=>tierExec=v);
+segInit('tierSegSim','tier',  v=>{ tierSim=v; autoSim(); });
+segInit('etfSegExec','etf', v=>{ etfExec=v; $('btnPrice').textContent='📡 '+v+' 현재가로 평가금 자동입력'; });
+segInit('etfSegSim','etf',  v=>{ etfSim=v; onSimEtfChange(); });
+
+/* ── 탭1: 분기 실행 ── */
+$('btnPrice').onclick = async ()=>{
+  const st=$('priceStat'); st.textContent='📡 '+etfExec+' 현재가 조회 중…';
+  const px=await yahooClose(etfExec);
+  if(px==null){ st.textContent='❌ 현재가 조회 실패 — 프록시 문제일 수 있어요. 직접 입력해주세요.'; return; }
+  const sh=parseFloat($('eShares').value);
+  let msg=etfExec+' 현재가 $'+px;
+  if(sh>0){
+    const fx=await yahooClose('KRW=X');
+    if(fx){ const krwM=px*sh*fx/10000; $('eCur').value=r2(krwM); msg+=' · '+sh+'주 ≈ '+fmtM(krwM)+' (환율 '+fx.toLocaleString()+') 자동입력됨'; }
+    else { msg+=' · 환율 조회 실패 — $'+r2(px*sh)+' ÷ 환율로 직접 계산해주세요'; }
+  } else msg+=' · 보유 주수를 입력하면 평가금이 자동 계산돼요';
+  st.textContent=msg;
+};
+
+let lastCalc=null;
+$('btnCalc').onclick = ()=>{
+  const t=TIERS[tierExec];
+  const prev=parseFloat($('ePrev').value), cur=parseFloat($('eCur').value);
+  if(!(prev>0)||!(cur>=0)){ $('execResult').className='result show hold';
+    $('execResult').innerHTML='<div class="r-kind">입력 확인</div><div class="r-sub">직전 분기 잔고와 분기말 평가금을 입력해주세요.</div>'; return; }
+  const p0=parseFloat($('eP0').value), p1=parseFloat($('eP1').value), high=parseFloat($('eHigh').value);
+  const qReturn=(p0>0&&p1>0)?(p1/p0-1):null;
+  const d30=checkDown30(p1,high);
+  const total=parseFloat($('eTotal').value);
+  const res=resolveQuarterAction({ g:t.g, prevLevBal:prev, curLevBal:cur, qReturn,
+                                   down30:d30===true, totalPortfolio:(total>0?total:null) });
+  lastCalc={ tier:tierExec, prev, cur, target:res.target, kind:res.kind, amount:res.amount||0,
+             qReturn, down30:d30 };
+  const el=$('execResult');
+  el.className='result show '+({'sell':'sell','buy':'buy','hold':'hold','skip-sell':'hold','spike-reset':'spike'}[res.kind]);
+  let badges='';
+  if(qReturn!=null) badges+='<span class="badge '+(qReturn>=1?'warn':'info')+'">분기 수익률 '+fmtP(qReturn)+'</span>';
+  if(d30===true) badges+='<span class="badge warn">🛡 30 Down 발동</span>';
+  else if(d30===false) badges+='<span class="badge ok">30 Down 미발동</span>';
+  let body='';
+  if(res.kind==='sell') body='<div class="r-kind">'+KIND_TXT.sell+'</div><div class="r-amt" style="color:var(--up)">'+fmtM(res.amount)+'</div><div class="r-sub">레버리지 평가금 '+fmtM(cur)+' − 목표 '+fmtM(res.target)+'<br>초과분을 매도해 SGOV로 옮기세요.</div>';
+  else if(res.kind==='buy') body='<div class="r-kind">'+KIND_TXT.buy+'</div><div class="r-amt" style="color:var(--dn)">'+fmtM(res.amount)+'</div><div class="r-sub">목표 '+fmtM(res.target)+' − 평가금 '+fmtM(cur)+'<br>SGOV를 팔아 부족분을 매수하세요. SGOV가 부족하면 있는 만큼만 투입.</div>';
+  else if(res.kind==='hold') body='<div class="r-kind">'+KIND_TXT.hold+'</div><div class="r-amt">–</div><div class="r-sub">평가금 '+fmtM(cur)+' ≈ 목표 '+fmtM(res.target)+'<br>이번 분기는 손댈 게 없어요.</div>';
+  else if(res.kind==='skip-sell') body='<div class="r-kind">'+KIND_TXT['skip-sell']+'</div><div class="r-amt">'+fmtM(res.amount)+'</div><div class="r-sub">원래는 '+fmtM(res.amount)+' 매도 신호지만 30 Down 발동으로 1회 건너뜁니다.<br><b>다음 분기에 전체 포트폴리오를 60/40으로 리밸런싱</b>하세요.</div>';
+  else if(res.kind==='spike-reset') body='<div class="r-kind">'+KIND_TXT['spike-reset']+'</div><div class="r-amt" style="color:var(--acc)">60 / 40</div><div class="r-sub">분기 수익률 +100% 이상 폭등 → 전체 '+fmtM(res.total)+' 리셋<br>레버리지 '+fmtM(res.levAfter)+' · SGOV '+fmtM(res.bondAfter)+'</div>';
+  el.innerHTML=body+'<div style="margin-top:8px">'+badges+'</div>'+
+    '<div class="kv"><span>등급 / ETF</span><b>'+t.label+' · '+etfExec+'</b></div>'+
+    '<div class="kv"><span>직전 분기 잔고</span><b>'+fmtM(prev)+'</b></div>'+
+    '<div class="kv"><span>이번 분기 목표</span><b>'+fmtM(res.target)+'</b></div>'+
+    '<button class="btn sm ghost" id="btnToLog" style="margin-top:10px">📝 이 결과를 로그에 기록</button>';
+  $('btnToLog').onclick=()=>{
+    const d=new Date(); const qStr=d.getFullYear()+'Q'+(Math.floor(d.getMonth()/3)+1);
+    $('lQ').value=qStr; $('lTier').value=tierExec; $('lPrev').value=prev; $('lCur').value=cur;
+    $('lTarget').value=res.target; $('lAmt').value=res.amount||0;
+    $('lAction').value={'sell':'매도→SGOV','buy':'매수←SGOV','hold':'매매 없음','skip-sell':'매도 스킵(30 Down)','spike-reset':'Spike 리셋 60/40'}[res.kind];
+    document.querySelector('[data-tab="log"]').click(); window.scrollTo({top:0,behavior:'smooth'});
+  };
+};
+
+/* ── 탭2: 백테스트 ── */
+let simSrc='sample';
+$('srcSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  $('srcSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  simSrc=b.dataset.src; $('customBox').classList.toggle('hidden', simSrc!=='custom');
+  $('periodBox').classList.toggle('hidden', simSrc!=='live');
+});
+const SAMPLE_Q=[{q:'1분기',ret:0.20},{q:'2분기',ret:-0.15},{q:'3분기',ret:0.09},{q:'4분기',ret:0.40}];
+
+function drawChart(rows,logScale){
+  const cv=$('simChart'); const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth,h=230; cv.width=w*dpr; cv.height=h*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr); ctx.clearRect(0,0,w,h);
+  const s1=rows.map(r=>r.total), s2=rows.map(r=>r.bh);
+  const tr=v=>logScale?Math.log(v):v;
+  const all=s1.concat(s2).map(tr); let mn=Math.min.apply(null,all), mx=Math.max.apply(null,all);
+  if(mx-mn<1e-9){mx=mn+1;} const pad=(mx-mn)*0.08; mn-=pad; mx+=pad;
+  const X=i=>34+i*(w-44)/(rows.length-1), Y=v=>h-26-(tr(v)-mn)/(mx-mn)*(h-52);
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  ctx.strokeStyle=css('--line'); ctx.fillStyle=css('--sub'); ctx.font='10px sans-serif'; ctx.lineWidth=1;
+  for(let g=0;g<=4;g++){ const v=mn+(mx-mn)*g/4; const y=h-26-g*(h-52)/4;
+    ctx.beginPath(); ctx.moveTo(34,y); ctx.lineTo(w-10,y); ctx.stroke();
+    const lab=logScale?Math.exp(v):v;
+    ctx.fillText(lab>=1000?(lab/10000).toFixed(1)+'억':Math.round(lab).toLocaleString()+'만',2,y+3); }
+  const line=(s,col)=>{ ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath();
+    s.forEach((v,i)=>{ i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v)); }); ctx.stroke(); };
+  line(s2,'#8a97ad'); line(s1,css('--acc')||'#f5b942');
+  ctx.fillStyle=css('--acc'); ctx.font='bold 11px sans-serif';
+  ctx.fillText('● 9sig '+fmtM(s1[s1.length-1]),w-150,16);
+  ctx.fillStyle='#8a97ad'; ctx.fillText('● 바이앤홀드 '+fmtM(s2[s2.length-1]),w-150,32);
+  ctx.fillStyle=css('--sub'); ctx.font='10px sans-serif';
+  rows.forEach((r,i)=>{ if(i%Math.ceil(rows.length/8)===0) ctx.fillText(r.q,X(i)-8,h-8); });
+}
+
+/* 데이터 캐시: ETF별·소스별. 파라미터 변경 시 재조회 없이 즉시 재계산 */
+const simCache={ sample:null, live:{}, custom:null };
+let lastSimQuarters=null, lastSimMeta='';
+
+async function ensureSimData(){
+  const stat=$('simStat');
+  if(simSrc==='sample'){
+    if(!simCache.sample) simCache.sample=SAMPLE_Q.map(x=>({...x}));
+    lastSimQuarters=simCache.sample; lastSimMeta='📖 블로그 예시 4분기 (+20%, −15%, +9%, +40%)';
+  } else if(simSrc==='live'){
+    if(!simCache.live[etfSim]){
+      stat.textContent='📡 '+etfSim+' 분기 데이터 조회 중…';
+      simCache.live[etfSim]=await yahooQuarterly(etfSim);
+    }
+    lastSimQuarters=simCache.live[etfSim];
+    lastSimMeta='📡 '+etfSim+' 실제 분기 데이터 '+lastSimQuarters.length+'개 분기';
+  } else {
+    const q=parseCustomQuarters($('customData').value);
+    if(!q.length){ stat.textContent='❌ 입력 형식을 확인해주세요. (예: 2024Q1, 12.5)'; return false; }
+    simCache.custom=q; lastSimQuarters=q; lastSimMeta='✏️ 직접 입력 '+q.length+'개 분기';
+  }
+  stat.textContent='';
+  return true;
+}
+async function onSimEtfChange(){
+  if(simSrc==='live' && lastSimQuarters){
+    try{ if(await ensureSimData()) runSimRender(); }
+    catch(e){ $('simStat').textContent='❌ 데이터 조회 실패 — 프록시 문제일 수 있어요. 잠시 후 다시 시도해주세요.'; }
+  } else autoSim();
+}
+
+function getSimOpts(){
+  const levPct=parseFloat($('sLevPct').value);
+  return { tierKey:tierSim, initCapital:parseFloat($('sInit').value)||1000, bondQ:(parseFloat($('sBond').value)||0)/100,
+    useDown30:$('sDown30').checked, useSpike:$('sSpike').checked,
+    startLev:(levPct>0&&levPct<100)?levPct/100:0.6 };
+}
+function runSimRender(){
+  if(!lastSimQuarters||!lastSimQuarters.length) return;
+  const o=getSimOpts();
+  const ap=(simSrc==='live') ? applyPeriod(lastSimQuarters, $('sFrom').value, $('sTo').value)
+                             : { simQuarters:lastSimQuarters, offset:0, label:'전체 기간' };
+  const stat=$('simStat');
+  if(ap.empty || ap.offset>=ap.simQuarters.length){ stat.textContent='❌ 해당 기간에 데이터가 없어요. 기간을 확인해주세요.'; return; }
+  const r=simulate9sig(ap.simQuarters,o);
+  const rows=r.rows.slice(ap.offset);
+  if(!rows.length){ stat.textContent='❌ 해당 기간에 데이터가 없어요.'; return; }
+  stat.textContent='';
+  /* KPI는 설정 기간 기준으로 재계산 */
+  const baseT=rows[0].total, baseB=rows[0].bh, last=rows[rows.length-1], yrs=rows.length/4;
+  const tRet=last.total/baseT-1, bRet=last.bh/baseB-1;
+  const cagr=Math.pow(last.total/baseT,1/yrs)-1, bcagr=Math.pow(last.bh/baseB,1/yrs)-1;
+  let pk=baseT, mdd=0, tr=0, ns=0, nb=0, nsk=0, nsp=0;
+  rows.forEach(x=>{ pk=Math.max(pk,x.total); mdd=Math.min(mdd,x.total/pk-1);
+    if(x.kind==='sell'){tr++;ns++;} else if(x.kind==='buy'){tr++;nb++;}
+    else if(x.kind==='skip-sell'){nsk++;} else if(x.kind==='spike-reset'){tr++;nsp++;} });
+  $('simOut').classList.remove('hidden');
+  $('simMeta').textContent=lastSimMeta+' · 기간 '+ap.label+' · '+TIERS[o.tierKey].label+' · 시작 비중 '+Math.round(o.startLev*100)+'/'+Math.round((1-o.startLev)*100);
+  const kpis=[
+    ['최종 자산', fmtM(last.total), ''],
+    ['총수익률', fmtP(tRet), ''],
+    ['CAGR (연환산)', fmtP(cagr), ''],
+    ['최대 낙폭 MDD', fmtP(mdd), ''],
+    ['매매 횟수', tr+'회', '매도 '+ns+' · 매수 '+nb+' · 스킵 '+nsk+' · 리셋 '+nsp],
+    ['바이앤홀드', fmtM(last.bh), 'CAGR '+fmtP(bcagr)],
+  ];
+  $('simKpis').innerHTML=kpis.map(k=>'<div class="kpi"><div class="k">'+k[0]+'</div><div class="v">'+k[1]+(k[2]?'<br><small>'+k[2]+'</small>':'')+'</div></div>').join('');
+  const render=()=>drawChart(rows,$('logScale').checked);
+  $('logScale').onchange=render; render();
+  setTimeout(render,50);
+  let th='<tr><th>분기</th><th>수익률</th><th>레버리지</th><th>SGOV</th><th>총자산</th><th>액션</th><th>비고</th></tr>';
+  rows.forEach(x=>{
+    const rc=x.ret>=0?'var(--up)':'var(--dn)';
+    th+='<tr><td>'+x.q+(x.rebalanced?' 🔄':'')+'</td><td style="color:'+rc+'">'+fmtP(x.ret)+'</td><td>'+x.lev.toLocaleString()+'</td><td>'+x.bond.toLocaleString()+'</td><td><b>'+x.total.toLocaleString()+'</b></td><td>'+({'sell':'매도','buy':'매수','hold':'-','skip-sell':'스킵','spike-reset':'리셋'}[x.kind])+'</td><td style="text-align:left;white-space:normal;min-width:110px;font-size:11px;color:var(--sub)">'+x.note+'</td></tr>';
+  });
+  $('simTable').innerHTML=th;
+}
+/* 파라미터 변경 → 자동 재계산 (디바운스) */
+let simDeb=null;
+function autoSim(){ clearTimeout(simDeb); simDeb=setTimeout(()=>{ if(lastSimQuarters) runSimRender(); },400); }
+['sInit','sLevPct','sBond','sFrom','sTo'].forEach(id=>$(id).addEventListener('input',autoSim));
+['sDown30','sSpike'].forEach(id=>$(id).addEventListener('change',autoSim));
+
+$('btnSim').onclick=async ()=>{
+  try{
+    if(await ensureSimData()){
+      runSimRender();
+      $('simOut').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+  }catch(e){ $('simStat').textContent='❌ 데이터 조회 실패 — 프록시 문제일 수 있어요. 잠시 후 다시 시도해주세요.'; }
+};
+
+/* ── 탭3: 실행 로그 ── */
+const LS_LOG='sig9_log_v1';
+const getLogs=()=>{ try{return JSON.parse(localStorage.getItem(LS_LOG))||[];}catch(e){return[];} };
+const setLogs=a=>{ try{localStorage.setItem(LS_LOG,JSON.stringify(a));}catch(e){} };
+function renderLogs(){
+  const logs=getLogs(); const el=$('logList');
+  if(!logs.length){ el.innerHTML='<p class="desc">아직 기록이 없어요.</p>'; return; }
+  el.innerHTML=logs.map((l,i)=>'<div class="logitem"><div class="lh"><b>'+l.q+' · '+l.tier+'</b><button class="del" data-i="'+i+'">✕</button></div>'+
+    '<div>'+l.action+' <b>'+fmtM(l.amt)+'</b> · 목표 '+fmtM(l.target)+'</div>'+
+    (l.memo?'<div style="color:var(--sub);font-size:12px">'+l.memo+'</div>':'')+'</div>').join('');
+  el.querySelectorAll('.del').forEach(b=>b.onclick=()=>{ const a=getLogs(); a.splice(+b.dataset.i,1); setLogs(a); renderLogs(); });
+}
+$('btnAddLog').onclick=()=>{
+  const q=$('lQ').value.trim(); if(!q){ alert('분기를 입력해주세요.'); return; }
+  const a=getLogs();
+  a.push({ q, tier:$('lTier').value, prev:+$('lPrev').value||0, cur:+$('lCur').value||0,
+           target:+$('lTarget').value||0, action:$('lAction').value, amt:+$('lAmt').value||0, memo:$('lMemo').value.trim() });
+  a.sort((x,y)=>x.q<y.q?-1:1); setLogs(a); renderLogs();
+  ['lPrev','lCur','lTarget','lAmt','lMemo'].forEach(id=>$(id).value='');
+};
+$('btnClearLog').onclick=()=>{ if(confirm('실행 로그를 전부 삭제할까요?')){ setLogs([]); renderLogs(); } };
+renderLogs();
+}
+</script>
+</body>
+</html>
